@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OMOK BATTLE">
+<title>OMOK BATTLE · RENJU</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#202b43;--text:#f8fafc;--muted:#9ca8c4;--green:#22c55e;--red:#ef4444;--blue:#38bdf8;--purple:#a78bfa;--gold:#facc15;--orange:#f97316}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#243451 0,#0b1020 55%);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);min-height:100vh;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);touch-action:manipulation}
+.wrap{width:min(100%,1000px);margin:0 auto;padding:20px 0 28px}
+header{text-align:center;margin-bottom:14px}
+h1{font-size:clamp(25px,5vw,36px);letter-spacing:2px;margin:0;font-weight:900}
+.subtitle{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:5px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:rgba(21,29,49,.95);border:1px solid #26344e;border-radius:16px;padding:12px;margin-bottom:14px}
+.top label{font-size:12px;color:var(--muted);font-weight:700}
+select,button{font:inherit}
+select{background:var(--panel2);color:var(--text);border:1px solid #3b4b69;border-radius:10px;padding:10px 12px;font-weight:800;min-width:135px}
+button{border:0;border-radius:11px;padding:11px 14px;font-weight:850;cursor:pointer;color:white;background:#334155}
+button:disabled{opacity:.45;cursor:default}
+#newGame{background:var(--green);color:#052e16;margin-left:auto}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}
+.boardCard,.sideCard{background:rgba(21,29,49,.96);border:1px solid #26344e;border-radius:18px;padding:12px;box-shadow:0 14px 35px #0003}
+.canvasWrap{width:100%;max-width:690px;margin:auto;aspect-ratio:1;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;border-radius:8px}
+.sideCard{min-height:100%}
+.eyebrow{font-size:10px;color:var(--muted);font-weight:900;letter-spacing:1.5px}
+#status{font-size:14px;line-height:1.55;font-weight:800;white-space:pre-line;min-height:58px;margin-top:8px}
+.turn{font-size:17px;font-weight:900;margin:12px 0;padding:10px 12px;background:#202b43;border-radius:12px}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.pill{font-size:11px;color:#dbeafe;border:1px solid #354766;background:#1b2940;padding:6px 9px;border-radius:999px}
+.stat{padding:12px 0;border-top:1px solid #2a3852;margin-top:10px}
+.score{font-size:13px;font-weight:850;color:var(--gold);line-height:1.8}
+.moves{font-size:11px;color:var(--muted);line-height:1.7}
+.rules{font-size:12px;line-height:1.8;color:#dbe3f2;margin-top:12px}
+.rules b{color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:11px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.black{background:#050505;border:1px solid #777}.white{background:#f8fafc;border:1px solid #94a3b8}
+.footer{text-align:center;color:#64748b;font-size:10px;margin-top:14px}
+#thinkingBar{height:4px;background:#26344e;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+#thinkingBar span{display:block;height:100%;width:38%;background:linear-gradient(90deg,#38bdf8,#a78bfa);animation:slide 1s infinite ease-in-out}
+@keyframes slide{0%{transform:translateX(-120%)}100%{transform:translateX(300%)}}
+@media(max-width:760px){.wrap{padding-top:12px}.layout{grid-template-columns:1fr}.boardCard{padding:7px}.sideCard{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;min-height:0}.sideCard .rules,.sideCard .legend,.sideCard .stat{grid-column:1/-1}.sideCard #status{min-height:45px}.turn{margin:4px 0}.top{gap:8px}.top #newGame{margin-left:auto}.boardCard{width:100%}}
+@media(max-width:390px){body{padding-left:7px;padding-right:7px}.top{padding:9px}.sideCard{padding:10px}select{min-width:120px}.top label{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>OMOK BATTLE</h1>
+  <div class="subtitle">RENJU · HUMAN VS AI · 15 × 15</div>
+</header>
+<section class="top">
+  <label for="level">AI 난이도</label>
+  <select id="level">
+    <option>Normal</option><option>Hard</option><option>Hell</option><option>God</option><option>Impossible</option><option>BanKai</option>
+  </select>
+  <span id="difficultyTag" class="pill">NORMAL</span>
+  <button id="newGame">새 게임</button>
+</section>
+<main class="layout">
+  <section class="boardCard">
+    <div class="canvasWrap"><canvas id="board" width="720" height="720" aria-label="15 곱하기 15 오목판"></canvas></div>
+  </section>
+  <aside class="sideCard">
+    <div>
+      <div class="eyebrow">MATCH STATUS</div>
+      <div id="status">게임을 준비하고 있습니다.</div>
+      <div id="thinkingBar"><span></span></div>
+    </div>
+    <div>
+      <div class="eyebrow">CURRENT TURN</div>
+      <div id="turn" class="turn">● 당신 차례</div>
+      <div id="color" class="pills"><span class="pill">플레이어 색 추첨 중</span></div>
+    </div>
+    <div class="stat">
+      <div class="eyebrow">WIN RECORD</div>
+      <div id="score" class="score">당신 0 : 0 컴퓨터 · 무승부 0</div>
+      <div id="moves" class="moves">이번 판 착수 · 당신 0 / 컴퓨터 0</div>
+    </div>
+    <div class="rules">
+      <div class="eyebrow">RENJU RULE</div>
+      <b>흑돌만 금수 적용</b><br>
+      33 · 44 · 장목(6목 이상)<br>
+      백돌은 3·3 / 4·4 / 장목 제한 없음.<br>
+      흑의 정확한 5목은 승리입니다.
+    </div>
+    <div class="legend">
+      <span><i class="dot black"></i>흑</span>
+      <span><i class="dot white"></i>백</span>
+      <span style="color:#ef4444;font-weight:900">× 금수</span>
+      <span style="color:#facc15;font-weight:900">━ 승리선</span>
+    </div>
+  </aside>
+</main>
+<div class="footer">OMOK BATTLE · 브라우저에서 실행 · 별도 앱 설치 불필요</div>
+</div>
+<script>
+"use strict";
+const N=15, EMPTY=0, BLACK=1, WHITE=2, DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+const $=id=>document.getElementById(id);
+const canvas=$("board"),ctx=canvas.getContext("2d");
+let board,playerStone,computerStone,turn,gameOver,thinking,lastMove,winningLine,forbidden=[];
+let humanMoves=0,computerMoves=0,playerWins=0,computerWins=0,draws=0,searchToken=0;
+let level="Normal";
+const configs={
+ Normal:{depth:1,time:90,root:8,branch:6,random:.12},
+ Hard:{depth:2,time:280,root:10,branch:7,random:.045},
+ Hell:{depth:3,time:650,root:12,branch:8,random:.01},
+ God:{depth:4,time:1100,root:14,branch:9,random:0},
+ Impossible:{depth:5,time:1900,root:16,branch:10,random:0},
+ BanKai:{depth:6,time:3000,root:18,branch:11,random:0}
+};
+const key=(r,c)=>r+","+c;
+const inside=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
+function cloneBoard(b){return b.map(row=>row.slice());}
+function countDir(b,r,c,dr,dc,s){
+ let n=1,rr=r+dr,cc=c+dc;
+ while(inside(rr,cc)&&b[rr][cc]===s){n++;rr+=dr;cc+=dc;}
+ rr=r-dr;cc=c-dc;
+ while(inside(rr,cc)&&b[rr][cc]===s){n++;rr-=dr;cc-=dc;}
+ return n;
+}
+function hasOverline(b,r,c,s=BLACK){return DIRS.some(([dr,dc])=>countDir(b,r,c,dr,dc,s)>=6);}
+function isWinAt(b,r,c,s){
+ const counts=DIRS.map(([dr,dc])=>countDir(b,r,c,dr,dc,s));
+ return s===BLACK?counts.some(v=>v===5):counts.some(v=>v>=5);
+}
+function getWinLine(b,r,c,s){
+ for(const [dr,dc] of DIRS){
+  const line=[[r,c]];
+  let rr=r+dr,cc=c+dc;
+  while(inside(rr,cc)&&b[rr][cc]===s){line.push([rr,cc]);rr+=dr;cc+=dc;}
+  rr=r-dr;cc=c-dc;
+  while(inside(rr,cc)&&b[rr][cc]===s){line.unshift([rr,cc]);rr-=dr;cc-=dc;}
+  if(line.length>=5){
+   if(line.length===5)return line;
+   const idx=line.findIndex(p=>p[0]===r&&p[1]===c);
+   return line.slice(Math.max(0,Math.min(idx-2,line.length-5)),Math.max(0,Math.min(idx-2,line.length-5))+5);
+  }
+ }
+ return [];
+}
+function lineThrough(b,r,c,dr,dc){
+ const cells=[];let rr=r,cc=c;
+ while(inside(rr-dr,cc-dc)){rr-=dr;cc-=dc;}
+ while(inside(rr,cc)){cells.push([rr,cc]);rr+=dr;cc+=dc;}
+ return cells;
+}
+function fourGroupsOnLine(b,cells,anchorIndex){
+ const groups=new Map();
+ const lo=Math.max(0,anchorIndex-4),hi=Math.min(anchorIndex,cells.length-5);
+ for(let start=lo;start<=hi;start++){
+  const window=cells.slice(start,start+5);
+  let stones=[],empties=0,blocked=false;
+  for(const [r,c] of window){
+   if(b[r][c]===BLACK)stones.push([r,c]);
+   else if(b[r][c]===WHITE){blocked=true;break;}
+   else empties++;
+  }
+  if(!blocked&&stones.length===4&&empties===1){
+   const empty=window.find(([r,c])=>b[r][c]===EMPTY);
+   const id=stones.map(p=>key(p[0],p[1])).sort().join("|");
+   if(!groups.has(id))groups.set(id,{stones,wins:new Set()});
+   groups.get(id).wins.add(key(empty[0],empty[1]));
+  }
+ }
+ return groups;
+}
+function allFourGroups(b,r,c){
+ const result=[];
+ for(const [dr,dc] of DIRS){
+  const cells=lineThrough(b,r,c,dr,dc);
+  const idx=cells.findIndex(p=>p[0]===r&&p[1]===c);
+  const groups=fourGroupsOnLine(b,cells,idx);
+  for(const [id,g] of groups)result.push({id:DIRS.indexOf(DIRS.find(d=>d[0]===dr&&d[1]===dc))+":"+id,wins:g.wins,stones:g.stones});
+ }
+ return result;
+}
+function openThreeGroupsOnDirection(b,r,c,dr,dc){
+ const cells=lineThrough(b,r,c,dr,dc),anchor=cells.findIndex(p=>p[0]===r&&p[1]===c);
+ const found=new Map();
+ for(let i=Math.max(0,anchor-4);i<=Math.min(cells.length-1,anchor+4);i++){
+  const [er,ec]=cells[i];
+  if(b[er][ec]!==EMPTY)continue;
+  b[er][ec]=BLACK;
+  const extOver=hasOverline(b,er,ec);
+  const extFours=allFourGroups(b,er,ec);
+  if(!extOver&&extFours.length<2){
+   const refreshed=lineThrough(b,r,c,dr,dc);
+   const newAnchor=refreshed.findIndex(p=>p[0]===r&&p[1]===c);
+   const groups=fourGroupsOnLine(b,refreshed,newAnchor);
+   for(const [id,g] of groups){
+    if(g.wins.size>=2){
+     const three=g.stones.filter(p=>!(p[0]===er&&p[1]===ec));
+     if(three.length===3){
+      const threeId=three.map(p=>key(p[0],p[1])).sort().join("|");
+      found.set(threeId,true);
+     }
+    }
+   }
+  }
+  b[er][ec]=EMPTY;
+ }
+ return found.size;
+}
+function blackForbidden(b,r,c){
+ if(!inside(r,c)||b[r][c]!==EMPTY)return "occupied";
+ b[r][c]=BLACK;
+ let reason="";
+ if(hasOverline(b,r,c))reason="장목";
+ else{
+  const exact=DIRS.some(([dr,dc])=>countDir(b,r,c,dr,dc,BLACK)===5);
+  if(!exact){
+   const fours=allFourGroups(b,r,c);
+   if(fours.length>=2)reason="44";
+   else{
+    let threes=0;
+    for(const [dr,dc] of DIRS)threes+=openThreeGroupsOnDirection(b,r,c,dr,dc);
+    if(threes>=2)reason="33";
+   }
+  }
+ }
+ b[r][c]=EMPTY;
+ return reason;
+}
+function legal(b,r,c,s){return inside(r,c)&&b[r][c]===EMPTY&&(s!==BLACK||blackForbidden(b,r,c)==="");}
+function nearby(b){
+ const set=new Set();
+ let any=false;
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(b[r][c]){
+  any=true;
+  for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+   const rr=r+dr,cc=c+dc;
+   if(inside(rr,cc)&&b[rr][cc]===EMPTY)set.add(key(rr,cc));
+  }
+ }
+ if(!any)return [key(7,7)];
+ return [...set].map(v=>v.split(",").map(Number));
+}
+function linePotential(b,r,c,s){
+ let value=0;
+ for(const [dr,dc] of DIRS){
+  const cells=lineThrough(b,r,c,dr,dc),idx=cells.findIndex(p=>p[0]===r&&p[1]===c);
+  const lo=Math.max(0,idx-4),hi=Math.min(idx,cells.length-5);
+  for(let st=lo;st<=hi;st++){
+   const w=cells.slice(st,st+5);let own=0,opp=0,empty=0;
+   for(const [rr,cc] of w){if(b[rr][cc]===s)own++;else if(b[rr][cc]===EMPTY)empty++;else opp++;}
+   if(opp)continue;
+   if(own===5)value+=10000000;
+   else if(own===4)value+=empty===1?120000:0;
+   else if(own===3)value+=6000;
+   else if(own===2)value+=350;
+   else if(own===1)value+=15;
+  }
+ }
+ return value;
+}
+function moveHeuristic(b,r,c,s){
+ if(!legal(b,r,c,s))return -1e15;
+ b[r][c]=s;
+ const a=linePotential(b,r,c,s);
+ const other=s===BLACK?WHITE:BLACK;
+ const d=linePotential(b,r,c,other);
+ const center=16-Math.abs(7-r)-Math.abs(7-c);
+ b[r][c]=EMPTY;
+ return a*1.25+d+center;
+}
+function getCandidates(b,s,limit){
+ const moves=nearby(b),ranked=[];
+ for(const [r,c] of moves){
+  if(!legal(b,r,c,s))continue;
+  ranked.push([moveHeuristic(b,r,c,s),r,c]);
+ }
+ ranked.sort((a,b)=>b[0]-a[0]);
+ return ranked.slice(0,limit).map(v=>[v[1],v[2]]);
+}
+function winningMoves(b,s,ms){
+ const wins=[];
+ for(const [r,c] of ms){
+  if(!legal(b,r,c,s))continue;
+  b[r][c]=s;
+  if(isWinAt(b,r,c,s))wins.push([r,c]);
+  b[r][c]=EMPTY;
+ }
+ return wins;
+}
+function evaluateBoard(b,ai){
+ const human=ai===BLACK?WHITE:BLACK;
+ let score=0;
+ for(const [dr,dc] of DIRS){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+   const er=r+dr*4,ec=c+dc*4;
+   if(!inside(er,ec))continue;
+   let a=0,h=0,empty=0;
+   for(let k=0;k<5;k++){
+    const v=b[r+dr*k][c+dc*k];
+    if(v===ai)a++;else if(v===human)h++;else empty++;
+   }
+   if(a&&h)continue;
+   const weights=[0,12,180,2600,90000,12000000];
+   score+=(a?1:-1)*(weights[a]||0);
+   if(h)score-=(weights[h]||0)*1.12;
+  }
+ }
+ // 중앙 장악은 초반에만 미세한 가중치
+ let count=0;
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(b[r][c])count++;
+ if(count<20){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+   const v=b[r][c];if(!v)continue;
+   const center=Math.max(0,8-Math.abs(7-r)-Math.abs(7-c));
+   score+=(v===ai?1:-1)*center*2;
+  }
+ }
+ return score;
+}
+let searchNodes=0,deadline=0,aiForSearch=WHITE,searchDepth=0;
+const yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function minimax(b,depth,alpha,beta,side,last,ply,branch){
+ searchNodes++;
+ if(searchNodes%45===0)await yieldControl();
+ if(Date.now()>=deadline)return evaluateBoard(b,aiForSearch);
+ if(last){
+  if(isWinAt(b,last[0],last[1],last[2]))return last[2]===aiForSearch?900000000-ply:-900000000+ply;
+ }
+ if(depth<=0)return evaluateBoard(b,aiForSearch);
+ let cap=Math.max(5,branch-ply+1);
+ const ms=getCandidates(b,side,cap);
+ if(!ms.length)return evaluateBoard(b,aiForSearch);
+ const maximizing=side===aiForSearch;
+ let best=maximizing?-Infinity:Infinity;
+ for(const [r,c] of ms){
+  if(Date.now()>=deadline)break;
+  b[r][c]=side;
+  const val=await minimax(b,depth-1,alpha,beta,side===BLACK?WHITE:BLACK,[r,c,side],ply+1,branch);
+  b[r][c]=EMPTY;
+  if(maximizing){if(val>best)best=val;if(best>alpha)alpha=best;}
+  else{if(val<best)best=val;if(best<beta)beta=best;}
+  if(beta<=alpha)break;
+ }
+ return best===Infinity||best===-Infinity?evaluateBoard(b,aiForSearch):best;
+}
+async function chooseAI(){
+ const cfg=configs[level],start=Date.now();
+ deadline=start+cfg.time;searchNodes=0;aiForSearch=computerStone;
+ const candidates=getCandidates(board,computerStone,cfg.root);
+ if(!candidates.length)return null;
+ const wins=winningMoves(board,computerStone,candidates);
+ if(wins.length)return wins[0];
+ const opponentMoves=getCandidates(board,playerStone,Math.max(cfg.root,18));
+ const threats=winningMoves(board,playerStone,opponentMoves);
+ if(threats.length===1)return threats[0];
+ // if there are multiple immediate threats, search for counter-threats instead of blocking only one.
+ let bestMove=candidates[0],completedDepth=0;
+ for(let depth=1;depth<=cfg.depth;depth++){
+  if(Date.now()>=deadline)break;
+  let best=-Infinity,choice=null,finished=true;
+  for(const [r,c] of candidates){
+   if(Date.now()>=deadline){finished=false;break;}
+   if(!legal(board,r,c,computerStone))continue;
+   board[r][c]=computerStone;
+   const val=await minimax(board,depth-1,-Infinity,Infinity,playerStone,[r,c,computerStone],0,cfg.branch);
+   board[r][c]=EMPTY;
+   if(val>best){best=val;choice=[r,c];}
+  }
+  if(choice){bestMove=choice;completedDepth=depth;}
+  if(!finished)break;
+ }
+ // lower levels make occasional suboptimal choices; top levels never randomize.
+ if(cfg.random>0&&Math.random()<cfg.random&&candidates.length>1)return candidates[Math.min(1,candidates.length-1)];
+ return bestMove;
+}
+function getForbiddenMarkers(){
+ if(playerStone!==BLACK||turn!==BLACK||thinking||gameOver)return [];
+ const result=[];
+ for(const [r,c] of nearby(board)){
+  const reason=blackForbidden(board,r,c);
+  if(reason)result.push({r,c,reason});
+ }
+ return result;
+}
+function draw(){
+ const W=canvas.width,H=canvas.height,margin=34,step=(W-2*margin)/(N-1);
+ ctx.clearRect(0,0,W,H);
+ const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#e7c58d");grad.addColorStop(1,"#c99a5b");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="#674b2a";ctx.lineWidth=1.5;
+ for(let i=0;i<N;i++){
+  const p=margin+i*step;
+  ctx.beginPath();ctx.moveTo(margin,p);ctx.lineTo(W-margin,p);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(p,margin);ctx.lineTo(p,H-margin);ctx.stroke();
+ }
+ for(const [r,c] of [[3,3],[3,11],[7,7],[11,3],[11,11]]){
+  const x=margin+c*step,y=margin+r*step;
+  ctx.fillStyle="#523b22";ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();
+ }
+ // forbidden red X markers appear on the player's black turn.
+ forbidden=getForbiddenMarkers();
+ for(const m of forbidden){
+  const x=margin+m.c*step,y=margin+m.r*step;
+  ctx.strokeStyle="rgba(220,38,38,.86)";ctx.lineWidth=3.2;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x-9,y-9);ctx.lineTo(x+9,y+9);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+9,y-9);ctx.lineTo(x-9,y+9);ctx.stroke();
+ }
+ // stones
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+  const s=board[r][c];if(!s)continue;
+  const x=margin+c*step,y=margin+r*step,rad=step*.34;
+  const g=ctx.createRadialGradient(x-rad*.35,y-rad*.4,2,x,y,rad*1.3);
+  if(s===BLACK){g.addColorStop(0,"#565656");g.addColorStop(.35,"#171717");g.addColorStop(1,"#020202");}
+  else{g.addColorStop(0,"#fff");g.addColorStop(.75,"#edf1f7");g.addColorStop(1,"#aeb8c8");}
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=s===BLACK?"#000":"#9aa4b3";ctx.lineWidth=1;ctx.stroke();
+ }
+ // last stone marker
+ if(lastMove){
+  const x=margin+lastMove[1]*step,y=margin+lastMove[0]*step;
+  ctx.strokeStyle="#ef4444";ctx.lineWidth=2.4;ctx.strokeRect(x-6,y-6,12,12);
+ }
+ // winning five highlight, reset completely at new game
+ if(winningLine.length>=5){
+  ctx.strokeStyle="#facc15";ctx.lineWidth=7;ctx.lineCap="round";
+  const first=winningLine[0],last=winningLine[winningLine.length-1];
+  ctx.beginPath();ctx.moveTo(margin+first[1]*step,margin+first[0]*step);
+  ctx.lineTo(margin+last[1]*step,margin+last[0]*step);ctx.stroke();
+  for(const [r,c] of winningLine){
+   const x=margin+c*step,y=margin+r*step;ctx.strokeStyle="#fff0a6";ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(x,y,radSafe(step),0,Math.PI*2);ctx.stroke();
+  }
+ }
+}
+function radSafe(step){return step*.42;}
+function refresh(){
+ draw();
+ $("turn").textContent=gameOver?"GAME OVER":thinking?"● 컴퓨터 생각 중":turn===playerStone?"● 당신 차례":"● 컴퓨터 차례";
+ $("turn").style.color=gameOver?"#facc15":turn===playerStone?"#22c55e":"#a78bfa";
+ $("status").textContent=statusText;
+ $("score").textContent="당신 "+playerWins+" : "+computerWins+" 컴퓨터 · 무승부 "+draws;
+ $("moves").textContent="이번 판 착수 · 당신 "+humanMoves+" / 컴퓨터 "+computerMoves;
+ $("thinkingBar").style.display=thinking?"block":"none";
+ $("color").innerHTML=playerStone===BLACK?'<span class="pill">당신: ● 흑돌</span><span class="pill">컴퓨터: ○ 백돌</span>':'<span class="pill">당신: ○ 백돌</span><span class="pill">컴퓨터: ● 흑돌</span>';
+ $("level").disabled=thinking;
+}
+let statusText="게임을 준비하고 있습니다.";
+function endGame(who){
+ gameOver=true;thinking=false;
+ if(who==="player"){playerWins++;statusText="승리! 5목을 완성했습니다.";}
+ else if(who==="computer"){computerWins++;statusText="컴퓨터 승리. 다음 판에서 다시 도전하세요.";}
+ else{draws++;statusText="무승부입니다.";}
+ refresh();
+}
+function finishTurn(r,c,s){
+ lastMove=[r,c];
+ if(s===playerStone)humanMoves++;else computerMoves++;
+ if(isWinAt(board,r,c,s)){
+  winningLine=getWinLine(board,r,c,s);
+  draw();
+  endGame(s===playerStone?"player":"computer");
+  return true;
+ }
+ if(board.every(row=>row.every(v=>v!==EMPTY))){endGame("draw");return true;}
+ return false;
+}
+function updateStatsOnly(){$("score").textContent="당신 "+playerWins+" : "+computerWins+" 컴퓨터 · 무승부 "+draws;$("moves").textContent="이번 판 착수 · 당신 "+humanMoves+" / 컴퓨터 "+computerMoves;}
+let lastPlayerColor=null;
+function randomPlayerStone(){
+ // Independent fair draw on every new match.
+ return Math.random()<0.5?BLACK:WHITE;
+}
+async function computerTurn(token){
+ if(gameOver||token!==searchToken)return;
+ thinking=true;turn=computerStone;statusText="컴퓨터가 수를 계산하고 있습니다...";
+ refresh();
+ // Give Safari a chance to paint the thinking state before search.
+ await new Promise(resolve=>setTimeout(resolve,35));
+ let move=null;
+ try{move=await chooseAI();}
+ catch(err){console.error("AI search error:",err);}
+ if(token!==searchToken||gameOver)return;
+ if(!move){
+  const safe=nearby(board).find(([r,c])=>legal(board,r,c,computerStone));
+  move=safe||null;
+ }
+ thinking=false;
+ if(!move){endGame("draw");return;}
+ const [r,c]=move;
+ if(!legal(board,r,c,computerStone)){
+  const safe=nearby(board).find(([rr,cc])=>legal(board,rr,cc,computerStone));
+  if(!safe){endGame("draw");return;}
+  move=safe;
+ }
+ board[move[0]][move[1]]=computerStone;
+ if(finishTurn(move[0],move[1],computerStone))return;
+ turn=playerStone;
+ statusText="당신 차례입니다.";
+ refresh();
+}
+function startNewGame(){
+ searchToken++;
+ board=Array.from({length:N},()=>Array(N).fill(EMPTY));
+ playerStone=randomPlayerStone();
+ computerStone=playerStone===BLACK?WHITE:BLACK;
+ turn=BLACK;gameOver=false;thinking=false;lastMove=null;winningLine=[];forbidden=[];
+ humanMoves=0;computerMoves=0;
+ $("difficultyTag").textContent=level.toUpperCase();
+ if(playerStone===BLACK){
+  statusText="당신은 흑돌입니다. 먼저 두세요.";
+  turn=BLACK;
+  refresh();
+ }else{
+  statusText="당신은 백돌입니다. 컴퓨터가 흑돌로 먼저 둡니다.";
+  turn=BLACK;
+  refresh();
+  const token=searchToken;
+  computerTurn(token);
+ }
+}
+canvas.addEventListener("pointerdown",async event=>{
+ if(gameOver||thinking||turn!==playerStone)return;
+ const rect=canvas.getBoundingClientRect();
+ const x=(event.clientX-rect.left)*canvas.width/rect.width;
+ const y=(event.clientY-rect.top)*canvas.height/rect.height;
+ const margin=34,step=(canvas.width-2*margin)/(N-1);
+ const c=Math.round((x-margin)/step),r=Math.round((y-margin)/step);
+ if(!inside(r,c)||board[r][c]!==EMPTY)return;
+ if(Math.abs(x-(margin+c*step))>step*.46||Math.abs(y-(margin+r*step))>step*.46)return;
+ if(playerStone===BLACK){
+  const reason=blackForbidden(board,r,c);
+  if(reason){statusText="금수입니다: "+reason+" 금수 위치는 빨간 X로 표시됩니다.";refresh();return;}
+ }
+ board[r][c]=playerStone;
+ if(finishTurn(r,c,playerStone))return;
+ turn=computerStone;
+ const token=searchToken;
+ computerTurn(token);
+});
+$("newGame").addEventListener("click",startNewGame);
+$("level").addEventListener("change",e=>{
+ level=e.target.value;$("difficultyTag").textContent=level.toUpperCase();
+ if(!thinking){statusText=level+" 난이도를 선택했습니다.";refresh();}
+});
+function drawInitial(){draw();}
+drawInitial();
+startNewGame();
+</script>
+</body>
+</html>
