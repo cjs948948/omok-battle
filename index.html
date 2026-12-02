@@ -122,8 +122,8 @@ function findFourGroups(b,r,c){
  }
  return groups;
 }
-function hasStraightOpenFour(b,cells,anchor,extension){
- for(let start=Math.max(0,anchor-3);start<=Math.min(anchor,cells.length-4);start++){
+function hasStraightOpenFour(b,cells,anchorIndex,anchor,extension){
+ for(let start=Math.max(0,anchorIndex-3);start<=Math.min(anchorIndex,cells.length-4);start++){
   const seg=cells.slice(start,start+4);if(!seg.some(p=>p[0]===extension[0]&&p[1]===extension[1])||!seg.some(p=>p[0]===anchor[0]&&p[1]===anchor[1])||!seg.every(([r,c])=>b[r][c]===BLACK))continue;
   const left=cells[start-1],right=cells[start+4];if(!left||!right||b[left[0]][left[1]]!==EMPTY||b[right[0]][right[1]]!==EMPTY)continue;
   const dr=cells[1][0]-cells[0][0],dc=cells[1][1]-cells[0][1];
@@ -138,7 +138,7 @@ function countOpenThreeGroups(b,r,c,depth){
   for(let i=Math.max(0,anchorIndex-4);i<=Math.min(cells.length-1,anchorIndex+4);i++){const [er,ec]=cells[i];if(b[er][ec]!==EMPTY)continue;
    const foul=analyzeBlackMove(b,er,ec,depth===0,depth+1);if(foul)continue;
    b[er][ec]=BLACK;
-   if(!hasExactFiveAt(b,er,ec)&&!hasOverlineAt(b,er,ec)){const seg=hasStraightOpenFour(b,cells,[r,c],[er,ec]);if(seg){const trio=seg.filter(p=>p[0]!==er||p[1]!==ec);if(trio.length===3){const trioId=trio.map(p=>id(p[0],p[1])).sort().join("|");found.set(trioId,true);}}}
+   if(!hasExactFiveAt(b,er,ec)&&!hasOverlineAt(b,er,ec)){const seg=hasStraightOpenFour(b,cells,anchorIndex,[r,c],[er,ec]);if(seg){const trio=seg.filter(p=>p[0]!==er||p[1]!==ec);if(trio.length===3){const trioId=trio.map(p=>id(p[0],p[1])).sort().join("|");found.set(trioId,true);}}}
    b[er][ec]=EMPTY;
   }
  }
