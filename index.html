@@ -134,12 +134,23 @@ function hasStraightOpenFour(b,cells,anchorIndex,anchor,extension){
 // A three counts only when a legal extension makes a straight four with two legal winning endpoints.
 function countOpenThreeGroups(b,r,c,depth){
  const found=new Map();
- for(const [dr,dc] of DIRS){const cells=lineThrough(b,r,c,dr,dc),anchorIndex=cells.findIndex(p=>p[0]===r&&p[1]===c);
-  for(let i=Math.max(0,anchorIndex-4);i<=Math.min(cells.length-1,anchorIndex+4);i++){const [er,ec]=cells[i];if(b[er][ec]!==EMPTY)continue;
-   const foul=analyzeBlackMove(b,er,ec,depth===0,depth+1);if(foul)continue;
-   b[er][ec]=BLACK;
-   if(!hasExactFiveAt(b,er,ec)&&!hasOverlineAt(b,er,ec)){const seg=hasStraightOpenFour(b,cells,anchorIndex,[r,c],[er,ec]);if(seg){const trio=seg.filter(p=>p[0]!==er||p[1]!==ec);if(trio.length===3){const trioId=trio.map(p=>id(p[0],p[1])).sort().join("|");found.set(trioId,true);}}}
-   b[er][ec]=EMPTY;
+ for(const [dr,dc] of DIRS){
+  const cells=lineThrough(b,r,c,dr,dc),anchorIndex=cells.findIndex(p=>p[0]===r&&p[1]===c);
+  for(let start=Math.max(0,anchorIndex-3);start<=Math.min(anchorIndex,cells.length-4);start++){
+   const segment=cells.slice(start,start+4);
+   const left=cells[start-1],right=cells[start+4];
+   if(!left||!right||b[left[0]][left[1]]!==EMPTY||b[right[0]][right[1]]!==EMPTY)continue;
+   for(let j=0;j<4;j++){
+    const [er,ec]=segment[j];if(b[er][ec]!==EMPTY)continue;
+    if(!segment.every((p,k)=>k===j||b[p[0]][p[1]]===BLACK))continue;
+    const foul=analyzeBlackMove(b,er,ec,depth===0,depth+1);if(foul)continue;
+    b[er][ec]=BLACK;
+    if(!hasExactFiveAt(b,er,ec)&&!hasOverlineAt(b,er,ec)&&validBlackCompletion(b,left[0],left[1],dr,dc)&&validBlackCompletion(b,right[0],right[1],dr,dc)){
+     const trio=segment.filter((p,k)=>k!==j);
+     if(trio.length===3){const trioId=trio.map(p=>id(p[0],p[1])).sort().join("|");found.set(trioId,true);}
+    }
+    b[er][ec]=EMPTY;
+   }
   }
  }
  return found.size;
@@ -147,7 +158,15 @@ function countOpenThreeGroups(b,r,c,depth){
 function analyzeBlackMove(b,r,c,checkThrees=true,depth=0){
  if(!inside(r,c)||b[r][c]!==EMPTY)return"occupied";b[r][c]=BLACK;let reason="";
  if(hasOverlineAt(b,r,c))reason="장목";
- else if(!hasExactFiveAt(b,r,c)){if(findFourGroups(b,r,c).size>=2)reason="44";else if(checkThrees&&countOpenThreeGroups(b,r,c,depth)>=2)reason="33";}
+ else if(!hasExactFiveAt(b,r,c)){
+  let nearbyBlack=0;
+  for(let rr=Math.max(0,r-4);rr<=Math.min(SIZE-1,r+4);rr++)for(let cc=Math.max(0,c-4);cc<=Math.min(SIZE-1,c+4);cc++)if(b[rr][cc]===BLACK)nearbyBlack++;
+  // A double-four or double-three needs at least five black stones including this move.
+  if(nearbyBlack>=5){
+   if(findFourGroups(b,r,c).size>=2)reason="44";
+   else if(checkThrees&&countOpenThreeGroups(b,r,c,depth)>=2)reason="33";
+  }
+ }
  b[r][c]=EMPTY;return reason;
 }
 function blackForbidden(b,r,c){return analyzeBlackMove(b,r,c,true,0);}
