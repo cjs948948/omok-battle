@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%;touch-action:manipulation;border-rad
 const N=15, EMPTY=0, BLACK=1, WHITE=2, DIRS=[[1,0],[0,1],[1,1],[1,-1]];
 const $=id=>document.getElementById(id);
 const canvas=$("board"),ctx=canvas.getContext("2d");
-let board,playerStone,computerStone,turn,gameOver,thinking,lastMove,winningLine,forbidden=[];
+let board=Array.from({length:N},()=>Array(N).fill(EMPTY)),playerStone,computerStone,turn,gameOver,thinking,lastMove,winningLine,forbidden=[];
 let humanMoves=0,computerMoves=0,playerWins=0,computerWins=0,draws=0,searchToken=0;
 let level="Normal";
 const configs={
